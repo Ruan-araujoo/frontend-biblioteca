@@ -31,10 +31,10 @@ export interface Loan {
   status: LoanStatus;
 }
 export interface DashboardSummary {
-  totalCopies: number;
-  borrowed: number;
-  expiring: number;
-  overdue: number;
+  totalExemplares: number;
+  livrosEmprestados: number;
+  prazoExpirando: number;
+  emAtraso: number;
 }
 export interface CreateBookInput {
   isbn?: string;

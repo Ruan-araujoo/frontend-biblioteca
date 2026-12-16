@@ -9,6 +9,23 @@ export function StatusPill({status}:{status:string}) {
  const key=status.toLowerCase().replaceAll(" ","-");
  return <span className={`status-pill ${key}`}>{status}</span>;
 }
-export function PrimaryButton({children,onClick,type="button"}:{children:ReactNode;onClick?:()=>void;type?:"button"|"submit"}) {
- return <button className="btn btn-primary" type={type} onClick={onClick}>{children}</button>;
-}
+export function PrimaryButton({
+    children,
+    onClick,
+    type = "button"
+  }: {
+    children: ReactNode;
+    onClick?: () => void;
+    type?: "button" | "submit";
+  }) {
+    return (
+      <button
+        className="btn btn-primary"
+        type={type}
+        onClick={onClick}
+      >
+        {children}
+      </button>
+    );
+  }
+

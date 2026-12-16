@@ -18,24 +18,51 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 type ApiBook = {
-  id: number; isbn?: string | null; titulo: string; autor: string; editora?: string | null;
-  ano?: number | null; descricao?: string | null; capa_url?: string | null; categoria_id: number;
-  categorias?: { nome: string };
-  exemplares: Array<{ id: number; codigo: string; status: string }>;
+  id: number;
+  isbn?: string | null;
+  titulo: string;
+  autor: string;
+  editora?: string | null;
+  ano?: number | null;
+  descricao?: string | null;
+  capaUrl?: string | null;
+  categoriaId?: number;
+  categoria?: { nome: string };
 };
+
+type ApiAvailableItem = {
+  id: number;
+  codigo: string;
+  status: string;
+  livro: ApiBook;
+};
+
 type ApiLoan = {
   id: number; aluno_id: number; turma_snapshot?: string | null; exemplar_id: number;
   data_retirada: string; data_prevista: string; data_devolucao?: string | null; status: string;
   exemplares: { id: number; codigo: string; livros: { titulo: string; autor: string; isbn?: string | null } };
 };
 
-function mapBooks(rows: ApiBook[]): Book[] {
-  return rows.flatMap(book => book.exemplares.map(copy => ({
-    id: String(copy.id), bookId: book.id, tag: copy.codigo, title: book.titulo, author: book.autor,
-    isbn: book.isbn, publisher: book.editora, year: book.ano, status: copy.status,
-    coverUrl: book.capa_url, synopsis: book.descricao, categoryId: book.categoria_id,
-    categoryName: book.categorias?.nome,
-  })));
+function mapBooks(rows: ApiAvailableItem[]): Book[] {
+  return rows.map(item => {
+    const book = item.livro;
+
+    return {
+      id: String(item.id),
+      bookId: book.id,
+      tag: item.codigo,
+      title: book.titulo,
+      author: book.autor,
+      isbn: book.isbn ?? undefined,
+      publisher: book.editora ?? undefined,
+      year: book.ano ?? undefined,
+      status: item.status,
+      coverUrl: book.capaUrl ?? undefined,
+      synopsis: book.descricao ?? undefined,
+      categoryId: book.categoriaId,
+      categoryName: book.categoria?.nome,
+    };
+  });
 }
 function mapLoan(row: ApiLoan): Loan {
   return {
@@ -49,21 +76,48 @@ function mapLoan(row: ApiLoan): Loan {
 }
 
 export class ApiBooksRepository implements BooksRepository {
-  async list(): Promise<Book[]> { return mapBooks(await request<ApiBook[]>("/livros")); }
+  async list(): Promise<Book[]> {
+    const response = await request<{
+      livros: ApiAvailableItem[];
+      totalDisponiveis: number;
+    }>("/acervo/disponiveis");
+  
+    return mapBooks(response.livros);
+  }
+
   async create(input: CreateBookInput): Promise<Book> {
-    const result = await request<{ livro: ApiBook; exemplar: { id: number; codigo: string; status: string } }>("/livros", {
+    const result = await request<{
+      livro: ApiBook;
+      exemplar: {
+        id: number;
+        codigo: string;
+        status: string;
+      };
+    }>("/livros", {
       method: "POST",
       body: JSON.stringify({
-        isbn: input.isbn || undefined, titulo: input.title, autor: input.author,
-        editora: input.publisher || undefined, ano: input.year || undefined,
-        descricao: input.synopsis || undefined, categoria_id: input.categoryId,
-        estante: input.shelf, prateleira: input.shelfPosition,
+        isbn: input.isbn || undefined,
+        titulo: input.title,
+        autor: input.author,
+        editora: input.publisher || undefined,
+        ano: input.year || undefined,
+        descricao: input.synopsis || undefined,
+        categoria_id: input.categoryId,
+        estante: input.shelf,
+        prateleira: input.shelfPosition,
       }),
     });
-    const [created] = mapBooks([{...result.livro, exemplares:[result.exemplar]}]);
+  
+    const [created] = mapBooks([{
+      id: result.exemplar.id,
+      codigo: result.exemplar.codigo,
+      status: result.exemplar.status,
+      livro: result.livro,
+    }]);
+  
     return created;
   }
-}
+}  
 export class ApiLoansRepository implements LoansRepository {
   async list(): Promise<Loan[]> {
     const rows = await request<ApiLoan[]>("/relatorios/emprestimos");

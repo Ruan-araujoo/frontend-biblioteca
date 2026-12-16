@@ -29,7 +29,12 @@ export function BooksPage({onBack}:{onBack:()=>void}) {
      <label className="full">Descrição<textarea rows={4} value={form.synopsis} onChange={e=>update("synopsis",e.target.value)} placeholder="Descrição da obra..."/></label>
     </div>
     {message&&<p className="success-message">{message}</p>}
-    <div className="form-footer"><span>O backend gera automaticamente o código do exemplar.</span><PrimaryButton><Save size={16}/> Cadastrar obra e exemplar</PrimaryButton></div>
+    <div className="form-footer">
+  <span>O backend gera automaticamente o código do exemplar.</span>
+  <PrimaryButton type="submit">
+    <Save size={16}/> Cadastrar obra e exemplar
+  </PrimaryButton>
+</div>
    </div>
    <aside className="panel label-panel"><h2>Etiqueta do exemplar</h2><p>Prévia para impressão após o cadastro.</p><div className="barcode-card"><small>CASA SÃO DOMINGOS SÁVIO</small><strong>{created?.tag??"EX-0000"}</strong><div className="barcode"></div><span>{created?.title ?? (form.title || "Título da obra")}</span></div><button type="button" className="btn btn-outline full-btn" onClick={()=>window.print()} disabled={!created}><Barcode size={16}/> Imprimir etiqueta</button></aside>
   </form>
