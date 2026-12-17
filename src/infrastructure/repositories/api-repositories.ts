@@ -37,11 +37,27 @@ type ApiAvailableItem = {
   livro: ApiBook;
 };
 
+
 type ApiLoan = {
-  id: number; aluno_id: number; turma_snapshot?: string | null; exemplar_id: number;
-  data_retirada: string; data_prevista: string; data_devolucao?: string | null; status: string;
-  exemplares: { id: number; codigo: string; livros: { titulo: string; autor: string; isbn?: string | null } };
+  id: number;
+  alunoId: number;
+  turmaSnapshot?: string | null;
+  exemplarId: number;
+  dataRetirada: string;
+  dataPrevista: string;
+  dataDevolucao?: string | null;
+  status: string;
+  exemplar: {
+    id: number;
+    codigo: string;
+    livro: {
+      titulo: string;
+      autor: string;
+      isbn?: string | null;
+    };
+  };
 };
+
 
 function mapBooks(rows: ApiAvailableItem[]): Book[] {
   return rows.map(item => {
@@ -64,16 +80,25 @@ function mapBooks(rows: ApiAvailableItem[]): Book[] {
     };
   });
 }
+
 function mapLoan(row: ApiLoan): Loan {
   return {
-    id: String(row.id), studentId: row.aluno_id, studentName: `Aluno #${row.aluno_id}`,
-    className: row.turma_snapshot ?? "Turma não informada", exemplarId: String(row.exemplar_id),
-    bookTag: row.exemplares.codigo, bookTitle: row.exemplares.livros.titulo,
-    checkoutDate: String(row.data_retirada).slice(0,10), dueDate: String(row.data_prevista).slice(0,10),
-    returnedAt: row.data_devolucao ? String(row.data_devolucao).slice(0,10) : undefined,
+    id: String(row.id),
+    studentId: row.alunoId,
+    studentName: `Aluno #${row.alunoId}`,
+    className: row.turmaSnapshot ?? "Turma não informada",
+    exemplarId: String(row.exemplarId),
+    bookTag: row.exemplar.codigo,
+    bookTitle: row.exemplar.livro.titulo,
+    checkoutDate: String(row.dataRetirada).slice(0, 10),
+    dueDate: String(row.dataPrevista).slice(0, 10),
+    returnedAt: row.dataDevolucao
+      ? String(row.dataDevolucao).slice(0, 10)
+      : undefined,
     status: row.status,
   };
 }
+
 
 export class ApiBooksRepository implements BooksRepository {
   async list(): Promise<Book[]> {
@@ -123,16 +148,21 @@ export class ApiLoansRepository implements LoansRepository {
     const rows = await request<ApiLoan[]>("/relatorios/emprestimos");
     return rows.map(mapLoan);
   }
-  async create(input: CreateLoanInput): Promise<Loan> {
-    const created = await request<ApiLoan>("/emprestimos", {
-      method: "POST",
-      body: JSON.stringify({
-        aluno_id: input.studentId, turma_snapshot: input.className,
-        exemplar_id: input.exemplarId, data_prevista: input.dueDate,
-      }),
-    });
-    return mapLoan(created);
-  }
+  
+async create(input: CreateLoanInput): Promise<Loan> {
+  const created = await request<ApiLoan>("/emprestimos", {
+    method: "POST",
+    body: JSON.stringify({
+      alunoId: input.studentId,
+      turmaSnapshot: input.className,
+      exemplarId: Number(input.exemplarId),
+      dataPrevista: input.dueDate,
+    }),
+  });
+
+  return mapLoan(created);
+}
+
   async returnBook(id: string): Promise<void> {
     await request<{ mensagem: string }>(`/emprestimos/${encodeURIComponent(id)}/devolver`, { method: "PATCH" });
   }

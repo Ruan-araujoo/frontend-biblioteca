@@ -25,8 +25,9 @@ export function LoansPage() {
       <label className="full">Data prevista para devolução<input type="date" required value={form.dueDate} onChange={e=>setForm({...form,dueDate:e.target.value})}/></label>
      </div>
      <div className="notice-inline"><CheckCircle2 size={16}/> A data de retirada é preenchida automaticamente pelo backend. O empréstimo é salvo com transação no banco.</div>
-     <PrimaryButton><CheckCircle2 size={16}/> Confirmar empréstimo</PrimaryButton>
-    </form>
+     <PrimaryButton type="submit">
+  <CheckCircle2 size={16}/> Confirmar empréstimo
+</PrimaryButton>    </form>
     <div className="panel return-panel"><div className="panel-heading"><div><h2><RotateCcw size={17}/> Registrar devolução</h2><p>Escolha um empréstimo que ainda esteja ativo.</p></div></div><div className="isbn-search"><select value={returnId} onChange={e=>setReturnId(e.target.value)}><option value="">Selecione empréstimo</option>{activeLoans.map(l=><option key={l.id} value={l.id}>#{l.id} · {l.bookTitle} · {l.studentName}</option>)}</select><PrimaryButton onClick={doReturn}>Confirmar devolução</PrimaryButton></div></div>
    </div>
    <aside className="panel notifications"><div className="panel-heading"><div><h2><AlertTriangle size={17}/> Empréstimos em acompanhamento</h2><p>Os dados vêm de GET /api/relatorios/emprestimos.</p></div></div>
