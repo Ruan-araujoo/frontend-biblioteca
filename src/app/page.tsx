@@ -8,6 +8,8 @@ import { BooksPage } from "@/presentation/components/books";
 import { LoansPage } from "@/presentation/components/loans";
 import { BookOpen, Bell, ChevronDown } from "lucide-react";
 import { AcervoPage } from "@/presentation/components/acervo";
+import { RelatoriosPage } from "@/presentation/components/relatorios";
+import { AlertasPage } from "@/presentation/components/alertas";
 
 export default function HomePage() {
   const [active, setActive] = useState("dashboard");
@@ -52,9 +54,10 @@ export default function HomePage() {
           )}
 
           {section === "emprestimos" && <LoansPage />}
+          {section === "relatorios" && <RelatoriosPage />}
+          {section === "alertas" && <AlertasPage />}
 
-          {["alunos", "alertas", "relatorios", "configuracoes"].includes(section) && (
-            <div className="panel placeholder">
+          {["alunos", "configuracoes"].includes(section) && (          <div className="panel placeholder">
               <Bell size={24} />
               <h2>Área em preparação</h2>
               <p>Esta seção poderá ser conectada aos módulos correspondentes do backend.</p>
