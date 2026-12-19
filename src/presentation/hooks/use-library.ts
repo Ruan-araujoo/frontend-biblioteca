@@ -13,7 +13,8 @@ import { bibliotecaApi } from "@/infrastructure/repositories/api-repositories";
 
 import type {
   CreateBookInput,
-  CreateLoanInput
+  CreateLoanInput,
+  UpdateBookInput
 } from "@/domain/types";
 
 import {
@@ -25,7 +26,9 @@ import {
 
 export function useBooks() {
   const swr = useSWR("books", () => booksRepository.list());
+  const { mutate } = useSWRConfig();
 
+  // Cadastrar obra
   const create = async (input: CreateBookInput) => {
     const item = await new CreateBook(booksRepository).execute(input);
 
@@ -34,10 +37,37 @@ export function useBooks() {
       { revalidate: true }
     );
 
+    await mutate("dashboard");
+
     return item;
   };
 
-  return { ...swr, create };
+  // Atualizar obra e exemplar
+  const update = async (
+    bookId: number,
+    exemplarId: string,
+    input: UpdateBookInput
+  ) => {
+    await booksRepository.update(bookId, exemplarId, input);
+
+    await swr.mutate();
+    await mutate("dashboard");
+  };
+
+  // Excluir obra
+  const remove = async (bookId: number) => {
+    await booksRepository.delete(bookId);
+
+    await swr.mutate();
+    await mutate("dashboard");
+  };
+
+  return {
+    ...swr,
+    create,
+    update,
+    remove
+  };
 }
 
 
