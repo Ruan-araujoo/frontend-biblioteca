@@ -41,7 +41,6 @@ export function useBooks() {
 
     return item;
   };
-
   // Atualizar obra e exemplar
   const update = async (
     bookId: number,
@@ -72,7 +71,10 @@ export function useBooks() {
 
 
 export function useLoans() {
-  const swr = useSWR("loans", () => loansRepository.list());
+  const swr = useSWR("loans", () => loansRepository.list(), {
+    refreshInterval: 30000,
+    revalidateOnFocus: true,
+  });
   const { mutate } = useSWRConfig();
 
   const create = async (input: CreateLoanInput) => {
@@ -104,4 +106,8 @@ export function useDashboard() {
 
 export function useCategories() {
   return useSWR("categories", () => bibliotecaApi.listCategories());
+}
+
+export function useStudents() {
+  return useSWR("students", () => bibliotecaApi.listStudents());
 }

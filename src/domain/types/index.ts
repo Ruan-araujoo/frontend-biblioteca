@@ -7,6 +7,15 @@ export interface Category {
   nome: string;
 }
 
+export interface Student {
+  id: number;
+  nome: string;
+  turma: string;
+  turno: string;
+  ativo: boolean;
+  criadoEm: string;
+}
+
 export interface Book {
   id: string;
   bookId: number;
@@ -25,7 +34,7 @@ export interface Book {
 
 export interface Loan {
   id: string;
-  studentId: number;
+  studentId: number | null;
   studentName: string;
   className: string;
   exemplarId: string;
@@ -45,6 +54,7 @@ export interface DashboardSummary {
 }
 
 export interface CreateBookInput {
+  coverUrl?: string;
   isbn?: string;
   title: string;
   author: string;
@@ -58,6 +68,7 @@ export interface CreateBookInput {
 
 export interface CreateLoanInput {
   studentId: number;
+  studentName: string;
   className: string;
   exemplarId: number;
   dueDate: string;
@@ -71,6 +82,7 @@ export interface ExternalBook {
   ano?: number | null;
   descricao?: string | null;
   capa_url?: string | null;
+  capaUrl?: string | null;
 }
 
 // Dados utilizados na edição da obra e do exemplar

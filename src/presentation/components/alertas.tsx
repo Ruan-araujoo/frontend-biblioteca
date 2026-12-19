@@ -1,31 +1,51 @@
-
 'use client';
 
 import { useMemo } from "react";
-import { Bell, AlertTriangle, Clock, CheckCircle, RefreshCw } from "lucide-react";
+import {
+  Bell,
+  AlertTriangle,
+  Clock,
+  CheckCircle,
+  RefreshCw,
+} from "lucide-react";
 import { useLoans } from "@/presentation/hooks/use-library";
 
 export function AlertasPage() {
-  const { data: loans = [], isLoading, error, mutate } = useLoans();
-
-  const hoje = new Date();
-  hoje.setHours(0, 0, 0, 0);
+  const {
+    data: loans = [],
+    isLoading,
+    error,
+    mutate,
+  } = useLoans();
 
   const alertas = useMemo(() => {
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+
     return loans
-      .filter((loan) => loan.status === "ATIVO")
+      .filter(
+        (loan) =>
+          loan.status === "ATIVO" ||
+          loan.status === "ATRASADO"
+      )
       .map((loan) => {
         const vencimento = new Date(`${loan.dueDate}T00:00:00`);
+
         const diasRestantes = Math.ceil(
           (vencimento.getTime() - hoje.getTime()) / 86400000
         );
 
+        const atrasado =
+          loan.status === "ATRASADO" || diasRestantes < 0;
+
+        const proximo =
+          !atrasado && diasRestantes >= 0 && diasRestantes <= 2;
+
         return {
           ...loan,
-          vencimento,
           diasRestantes,
-          atrasado: diasRestantes < 0,
-          proximo: diasRestantes >= 0 && diasRestantes <= 2,
+          atrasado,
+          proximo,
         };
       })
       .filter((loan) => loan.atrasado || loan.proximo)
@@ -40,7 +60,10 @@ export function AlertasPage() {
       <div className="page-header">
         <div>
           <h1>Chamados e alertas</h1>
-          <p>Acompanhe empréstimos atrasados e devoluções próximas.</p>
+          <p>
+            Acompanhe empréstimos atrasados e devoluções próximas.
+          </p>
+          <small>Atualização automática a cada 30 segundos.</small>
         </div>
 
         <button className="btn" onClick={() => mutate()}>
@@ -108,12 +131,17 @@ export function AlertasPage() {
                       <td>{item.bookTitle}</td>
                       <td>{item.bookTag}</td>
                       <td>
-                        {new Date(`${item.dueDate}T00:00:00`).toLocaleDateString("pt-BR")}
+                        {new Date(
+                          `${item.dueDate}T00:00:00`
+                        ).toLocaleDateString("pt-BR")}
                       </td>
                       <td>
                         <span className="status-badge">
                           {item.atrasado
-                            ? `Atrasado há ${Math.abs(item.diasRestantes)} dia(s)`
+                            ? `Atrasado há ${Math.max(
+                                1,
+                                Math.abs(item.diasRestantes)
+                              )} dia(s)`
                             : `Vence em ${item.diasRestantes} dia(s)`}
                         </span>
                       </td>

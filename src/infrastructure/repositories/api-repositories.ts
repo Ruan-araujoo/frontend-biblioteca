@@ -13,13 +13,13 @@ import type {
   ExternalBook,
   Loan,
   Category,
+  Student,
   UpdateBookInput,
 } from "@/domain/types";
 
 const baseUrl =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3333/api";
 
-// Requisição padrão para o backend
 async function request<T>(
   path: string,
   init?: RequestInit
@@ -47,7 +47,6 @@ async function request<T>(
   return payload as T;
 }
 
-// Estrutura da obra recebida pelo backend
 type ApiBook = {
   id: number;
   isbn?: string | null;
@@ -63,7 +62,6 @@ type ApiBook = {
   };
 };
 
-// Estrutura do exemplar disponível
 type ApiAvailableItem = {
   id: number;
   codigo: string;
@@ -71,10 +69,10 @@ type ApiAvailableItem = {
   livro: ApiBook;
 };
 
-// Estrutura de empréstimo
 type ApiLoan = {
   id: number;
-  alunoId: number;
+  alunoId: number | null;
+  nomeAluno?: string | null;
   turmaSnapshot?: string | null;
   exemplarId: number;
   dataRetirada: string;
@@ -92,7 +90,6 @@ type ApiLoan = {
   };
 };
 
-// Converte os dados da API para o formato do frontend
 function mapBooks(rows: ApiAvailableItem[]): Book[] {
   return rows.map((item) => {
     const book = item.livro;
@@ -115,12 +112,13 @@ function mapBooks(rows: ApiAvailableItem[]): Book[] {
   });
 }
 
-// Converte os empréstimos da API
 function mapLoan(row: ApiLoan): Loan {
   return {
     id: String(row.id),
-    studentId: row.alunoId,
-    studentName: `Aluno #${row.alunoId}`,
+    studentId: row.alunoId ?? null,
+    studentName:
+      row.nomeAluno?.trim() ||
+      (row.alunoId ? `Aluno #${row.alunoId}` : "Nome não informado"),
     className: row.turmaSnapshot ?? "Turma não informada",
     exemplarId: String(row.exemplarId),
     bookTag: row.exemplar.codigo,
@@ -134,10 +132,7 @@ function mapLoan(row: ApiLoan): Loan {
   };
 }
 
-// Repositório de livros e exemplares
 export class ApiBooksRepository implements BooksRepository {
-
-  // Listar exemplares disponíveis
   async list(): Promise<Book[]> {
     const response = await request<{
       livros: ApiAvailableItem[];
@@ -147,7 +142,6 @@ export class ApiBooksRepository implements BooksRepository {
     return mapBooks(response.livros);
   }
 
-  // Cadastrar uma nova obra
   async create(input: CreateBookInput): Promise<Book> {
     const result = await request<{
       livro: ApiBook;
@@ -165,6 +159,7 @@ export class ApiBooksRepository implements BooksRepository {
         editora: input.publisher || undefined,
         ano: input.year || undefined,
         descricao: input.synopsis || undefined,
+        capaUrl: input.coverUrl || undefined,
         categoria_id: input.categoryId,
         estante: input.shelf,
         prateleira: input.shelfPosition,
@@ -183,13 +178,11 @@ export class ApiBooksRepository implements BooksRepository {
     return created;
   }
 
-  // Atualizar obra e exemplar
   async update(
     bookId: number,
     exemplarId: string,
     input: UpdateBookInput
   ): Promise<void> {
-    // Atualizar dados da obra
     await request(`/livros/${bookId}`, {
       method: "PUT",
       body: JSON.stringify({
@@ -204,7 +197,6 @@ export class ApiBooksRepository implements BooksRepository {
       }),
     });
 
-    // Atualizar dados do exemplar
     await request(`/acervo/exemplares/${exemplarId}`, {
       method: "PUT",
       body: JSON.stringify({
@@ -220,7 +212,6 @@ export class ApiBooksRepository implements BooksRepository {
     });
   }
 
-  // Excluir uma obra
   async delete(bookId: number): Promise<void> {
     await request(`/livros/${bookId}`, {
       method: "DELETE",
@@ -228,9 +219,7 @@ export class ApiBooksRepository implements BooksRepository {
   }
 }
 
-// Repositório de empréstimos
 export class ApiLoansRepository implements LoansRepository {
-
   async list(): Promise<Loan[]> {
     const rows = await request<ApiLoan[]>(
       "/relatorios/emprestimos"
@@ -240,17 +229,21 @@ export class ApiLoansRepository implements LoansRepository {
   }
 
   async create(input: CreateLoanInput): Promise<Loan> {
-    const created = await request<ApiLoan>("/emprestimos", {
-      method: "POST",
-      body: JSON.stringify({
-        alunoId: input.studentId,
-        turmaSnapshot: input.className,
-        exemplarId: Number(input.exemplarId),
-        dataPrevista: input.dueDate,
-      }),
-    });
+    const created = await request<{ emprestimo: ApiLoan }>(
+      "/emprestimos",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          alunoId: input.studentId,
+          nomeAluno: input.studentName,
+          turmaSnapshot: input.className,
+          exemplarId: Number(input.exemplarId),
+          dataPrevista: input.dueDate,
+        }),
+      }
+    );
 
-    return mapLoan(created);
+    return mapLoan(created.emprestimo);
   }
 
   async returnBook(id: string): Promise<void> {
@@ -263,18 +256,17 @@ export class ApiLoansRepository implements LoansRepository {
   }
 }
 
-// Repositório do dashboard
 export class ApiDashboardRepository
   implements DashboardRepository {
-
   getSummary() {
     return request<DashboardSummary>("/dashboard/resumo");
   }
 }
 
-// Outras operações da biblioteca
 export const bibliotecaApi = {
   listCategories: () => request<Category[]>("/categorias"),
+
+  listStudents: () => request<Student[]>("/alunos"),
 
   searchExternalBook: (query: string) =>
     request<ExternalBook[]>(

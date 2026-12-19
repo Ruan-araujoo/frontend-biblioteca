@@ -6,4 +6,4 @@ export const initialBooks: Book[] = [
 export const initialLoans: Loan[] = [
  {id:"1",studentId:10,studentName:"Aluno #10",className:"9º Ano A",exemplarId:"2",bookTag:"EX-0002",bookTitle:"O Menino Maluquinho",checkoutDate:"2026-12-05",dueDate:"2026-12-20",status:"ATIVO"},
 ];
-export const initialSummary: DashboardSummary = {totalCopies:2,borrowed:1,expiring:0,overdue:0};
+export const initialSummary: DashboardSummary = {totalExemplares:2,livrosEmprestados:1,prazoExpirando:0,emAtraso:0};

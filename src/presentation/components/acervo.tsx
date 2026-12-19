@@ -65,6 +65,7 @@ export function AcervoPage({ onBack }: AcervoPageProps) {
 
   const [saving, setSaving] = useState(false);
   const [deletingBookId, setDeletingBookId] = useState<number | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Book | null>(null);
 
   const [message, setMessage] = useState("");
   const [formError, setFormError] = useState("");
@@ -176,37 +177,31 @@ export function AcervoPage({ onBack }: AcervoPageProps) {
     }
   };
 
-  // Excluir obra
-  const handleDelete = async (book: Book) => {
-    const confirmed = window.confirm(
-      `Tem certeza que deseja excluir a obra "${book.title}"?\n\nEssa operação será realizada no banco de dados.`
-    );
+  // Abrir confirmação personalizada
+  const handleDelete = (book: Book) => {
+    setPendingDelete(book);
+    setMessage("");
+    setFormError("");
+  };
 
-    if (!confirmed) return;
+  // Executar exclusão após confirmação
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    const book = pendingDelete;
 
     try {
       setDeletingBookId(book.bookId);
       setMessage("");
       setFormError("");
-
       await remove(book.bookId);
 
-      // Fechar edição se a obra excluída estiver aberta
-      if (editingBook?.bookId === book.bookId) {
-        handleClose();
-      }
+      if (editingBook?.bookId === book.bookId) handleClose();
 
       await mutate();
-
-      setMessage(
-        `A obra "${book.title}" foi excluída com sucesso!`
-      );
+      setPendingDelete(null);
+      setMessage(`A obra "${book.title}" foi excluída com sucesso!`);
     } catch (err) {
-      setFormError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível excluir a obra."
-      );
+      setFormError(err instanceof Error ? err.message : "Não foi possível excluir a obra.");
     } finally {
       setDeletingBookId(null);
     }
@@ -384,16 +379,14 @@ export function AcervoPage({ onBack }: AcervoPageProps) {
                 </select>
               </label>
 
-              <label className="form-full">
-                URL da capa
-                <input
-                  value={form.coverUrl ?? ""}
-                  onChange={(e) =>
-                    handleChange("coverUrl", e.target.value)
-                  }
-                  placeholder="https://..."
-                />
-              </label>
+              <div className="form-full">
+                <strong>Capa do livro</strong>
+                {form.coverUrl ? (
+                  <img src={form.coverUrl} alt="Capa do livro" style={{width:"150px",maxHeight:"220px",objectFit:"contain",display:"block",marginTop:"10px"}} />
+                ) : (
+                  <p>Este livro ainda não possui capa cadastrada.</p>
+                )}
+              </div>
 
               <label className="form-full">
                 Descrição
@@ -698,6 +691,43 @@ export function AcervoPage({ onBack }: AcervoPageProps) {
         )}
 
       </div>
+
+      {pendingDelete && (
+        <div
+          onClick={() => deletingBookId === null && setPendingDelete(null)}
+          style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.65)", display: "flex", alignItems: "center", justifyContent: "center", padding: 20, zIndex: 9999 }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-dialog-title"
+            onClick={(e) => e.stopPropagation()}
+            style={{ background: "var(--card, white)", color: "var(--foreground, #222)", borderRadius: 14, padding: 24, width: "100%", maxWidth: 460, boxShadow: "0 20px 60px rgba(0,0,0,.3)" }}
+          >
+            <h2 id="delete-dialog-title">Confirmar exclusão</h2>
+            <p>Confira os dados da obra que será excluída:</p>
+            <div style={{ display: "flex", gap: 16, alignItems: "center", padding: 14, border: "1px solid #ddd", borderRadius: 10, margin: "16px 0" }}>
+              {pendingDelete.coverUrl
+                ? <img src={pendingDelete.coverUrl} alt="Capa do livro" style={{ width: 90, height: 125, objectFit: "contain" }} />
+                : <div style={{ width: 90, height: 125, display: "flex", alignItems: "center", justifyContent: "center", background: "#eee" }}><BookOpen size={32} /></div>}
+              <div>
+                <strong>{pendingDelete.title}</strong>
+                <p>Autor: {pendingDelete.author || "Não informado"}</p>
+                <p>Ano: {pendingDelete.year || "Não informado"}</p>
+                <p>Etiqueta: {pendingDelete.tag || "Não informada"}</p>
+              </div>
+            </div>
+            <p style={{ color: "#b45309" }}>Atenção: essa ação não poderá ser desfeita.</p>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, flexWrap: "wrap" }}>
+              <button type="button" className="btn" disabled={deletingBookId !== null} onClick={() => setPendingDelete(null)}>Cancelar</button>
+              <button type="button" className="btn" disabled={deletingBookId !== null} onClick={confirmDelete} style={{ color: "white", background: "#dc2626", borderColor: "#dc2626" }}>
+                <Trash2 size={15} /> {deletingBookId === pendingDelete.bookId ? "Excluindo..." : "Excluir definitivamente"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
     </section>
   );
 }

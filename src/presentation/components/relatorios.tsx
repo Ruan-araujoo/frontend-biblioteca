@@ -68,7 +68,7 @@ export function RelatoriosPage() {
 
             <div className="stat-card">
               <BookOpen size={20} />
-              <span>Empréstimos ativos</span>
+              <span>Empréstimos emprestados</span>
               <strong>{relatorio.ativos}</strong>
             </div>
 
@@ -135,7 +135,7 @@ export function RelatoriosPage() {
                             {atrasado
                               ? "Em atraso"
                               : loan.status === "ATIVO"
-                                ? "Ativo"
+                                ? "Emprestado"
                                 : loan.status === "DEVOLVIDO"
                                   ? "Devolvido"
                                   : loan.status}

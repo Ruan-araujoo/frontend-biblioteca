@@ -6,8 +6,8 @@ export function StatCard({label,value,detail,color,icon}:{label:string;value:str
  return <div className="stat-card"><div className="stat-top"><span>{label}</span><span className={`stat-icon ${color}`}>{icon}</span></div><strong>{value}</strong><small>{detail}</small></div>;
 }
 export function StatusPill({status}:{status:string}) {
- const key=status.toLowerCase().replaceAll(" ","-");
- return <span className={`status-pill ${key}`}>{status}</span>;
+ const key=status === "ATIVO" ? "emprestado" : status.toLowerCase().replaceAll(" ","-");
+ return <span className={`status-pill ${key}`}>{status === "ATIVO" ? "Emprestado" : status}</span>;
 }
 export function PrimaryButton({
     children,
